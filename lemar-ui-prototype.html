@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Lemar – Call Center Management</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--navy:#0b2a4a;--teal:#12a39a;--bg:#f3f5f8;--card:#fff;--bd:#dde3ea;--tx:#17212b;--mu:#667585;--red:#c0392b;--amb:#b7791f;--grn:#1f8a4c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d141c;--card:#152130;--bd:#26364a;--tx:#e6edf4;--mu:#93a3b4;--navy:#071a2e}}
+:root[data-theme="dark"]{--bg:#0d141c;--card:#152130;--bd:#26364a;--tx:#e6edf4;--mu:#93a3b4;--navy:#071a2e}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:flex;min-height:100vh}
+nav{width:210px;background:var(--navy);color:#fff;padding:16px 10px;flex-shrink:0}
+nav .logo{font-weight:700;font-size:21px;padding:4px 10px 16px;display:flex;gap:8px;align-items:center}
+nav .logo b{color:var(--teal)}
+nav a{display:block;padding:9px 12px;border-radius:6px;color:#cfdbe8;cursor:pointer;margin-bottom:2px}
+nav a.on,nav a:hover{background:rgba(255,255,255,.12);color:#fff}
+main{flex:1;min-width:0;padding:20px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:8px;flex-wrap:wrap}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px}
+.stat span{color:var(--mu);font-size:13px}.stat div{font-size:24px;font-weight:700}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+.btn.s{background:var(--card);color:var(--tx);border:1px solid var(--bd)}.btn.d{background:var(--red)}
+.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+input,select,textarea{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:8px;width:100%}
+label{display:block;font-size:13px;color:var(--mu);margin-bottom:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:130px}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-weight:600}
+.pill{padding:2px 8px;border-radius:99px;font-size:12px;background:var(--bd)}
+.pill.ok{background:#d8f1e3;color:#14633a}.pill.warn{background:#fbebc8;color:#7a4f06}.pill.bad{background:#f8d9d5;color:#8e2418}
+.timer{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums}
+.empty{color:var(--mu);padding:16px;text-align:center}
+#toast{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--navy);color:#fff;padding:10px 16px;border-radius:6px;display:none;z-index:9}
+.login{max-width:340px;margin:12vh auto;padding:0 16px}
+@media(max-width:700px){.app{flex-direction:column}nav{width:100%;display:flex;overflow-x:auto;padding:8px}nav .logo{padding:4px 10px}nav a{white-space:nowrap}}
+</style></head><body><div id="root"></div><div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DISP=['Inquiry Resolved','Information Provided','Complaint','Technical Support','Follow-Up Required','Escalated','No Answer'];
+const TS=['Open','In Progress','Pending','Resolved','Closed'],PR=['Low','Medium','High','Urgent'];
+const now=()=>new Date().toISOString(),uid=p=>p+Math.random().toString(36).slice(2,8).toUpperCase();
+let S,view='dash',sum=null,flt={};
+function seed(){return{users:[
+{id:'U1',name:'Amara Admin',email:'admin@lemar.demo',pw:'Admin123!',role:'admin',active:1,avail:'Available'},
+{id:'U2',name:'Sam Supervisor',email:'super@lemar.demo',pw:'Super123!',role:'supervisor',active:1,avail:'Available'},
+{id:'U3',name:'Abel Agent',email:'agent@lemar.demo',pw:'Agent123!',role:'agent',active:1,avail:'Available'},
+{id:'U4',name:'Liya Agent',email:'agent2@lemar.demo',pw:'Agent123!',role:'agent',active:1,avail:'Offline'}],
+customers:[
+{id:'C1001',name:'Hana Tesfaye',phone:'+251911000101',email:'hana@example.test',org:'Blue Nile Cafe',cat:'Business',notes:'',created:now(),updated:now()},
+{id:'C1002',name:'Daniel Kebede',phone:'+251911000102',email:'daniel@example.test',org:'',cat:'Individual',notes:'',created:now(),updated:now()},
+{id:'C1003',name:'Selam Bekele',phone:'+14155550103',email:'selam@example.test',org:'Axum Logistics',cat:'Premium',notes:'',created:now(),updated:now()}],
+calls:[],tickets:[],log:[],session:null,active:null,n:1000}}
+function load(){try{S=JSON.parse(localStorage.getItem('lemar'))}catch(e){}if(!S)S=seed()}
+function save(){try{localStorage.setItem('lemar',JSON.stringify(S))}catch(e){}}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)}
+function logA(a,r){S.log.unshift({who:me().name,a,r,t:now()});S.log=S.log.slice(0,100)}
+const me=()=>S.users.find(u=>u.id===S.session),role=()=>me().role,isAgent=()=>role()==='agent';
+const cust=id=>S.customers.find(c=>c.id===id)||{name:'Unknown'},usr=id=>(S.users.find(u=>u.id===id)||{name:'—'}).name;
+const fmt=s=>[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':');
+const dt=t=>t?new Date(t).toLocaleString():'—';
+function dur(c){if(!c.answeredAt)return 0;const end=c.endedAt?+new Date(c.endedAt):Date.now();let h=c.heldMs||0;if(c.holdStart)h+=(c.endedAt?+new Date(c.endedAt):Date.now())-new Date(c.holdStart);return Math.max(0,Math.round((end-new Date(c.answeredAt)-h)/1000))}
+const myCalls=()=>isAgent()?S.calls.filter(c=>c.agent===S.session):S.calls;
+const myTix=()=>isAgent()?S.tickets.filter(t=>t.agent===S.session||t.by===S.session):S.tickets;
+function pill(s){const k={Completed:'ok',Resolved:'ok',Closed:'ok',Available:'ok',Missed:'bad',Cancelled:'bad',Urgent:'bad',High:'warn','On Hold':'warn',Pending:'warn',Busy:'warn'}[s]||'';return`<span class="pill ${k}">${esc(s)}</span>`}
+function table(h,rows,empty){return rows.length?`<div class="wrap"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`:`<div class="empty">${empty}</div>`}
+function csv(name,head,rows){const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;const b=new Blob([[head,...rows].map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();toast('Exported '+name)}
+function bars(data,color='var(--teal)'){const m=Math.max(1,...data.map(d=>d[1]));return`<svg viewBox="0 0 ${data.length*60} 130" width="100%" role="img">${data.map((d,i)=>`<rect x="${i*60+10}" y="${100-d[1]/m*90}" width="40" height="${d[1]/m*90}" fill="${color}" rx="3"/><text x="${i*60+30}" y="${96-d[1]/m*90}" text-anchor="middle" font-size="11" fill="currentColor">${d[1]}</text><text x="${i*60+30}" y="118" text-anchor="middle" font-size="10" fill="currentColor">${esc(d[0])}</text>`).join('')}</svg>`}
+function login(){$('#root').innerHTML=`<div class="login card"><h1>Lem<b style="color:var(--teal)">ar</b></h1><p style="color:var(--mu)">Free call center management. All calls are simulated.</p>
+<label>Email<input id="em" type="email" autocomplete="username"></label><label>Password<input id="pw" type="password" autocomplete="current-password"></label>
+<button class="btn" id="go" style="width:100%">Sign in</button><p style="font-size:13px;color:var(--mu)">Demo (prototype only): admin@lemar.demo / Admin123!, super@lemar.demo / Super123!, agent@lemar.demo / Agent123!</p></div>`;
+$('#go').onclick=()=>{const u=S.users.find(u=>u.email===$('#em').value.trim().toLowerCase()&&u.pw===$('#pw').value&&u.active);if(!u)return toast('Email or password is incorrect, or the account is inactive.');S.session=u.id;logA('Signed in',u.id);save();shell()}}
+const NAV={dash:['Dashboard','admin supervisor agent'],call:['Call workspace','admin supervisor agent'],cust:['Customers','admin supervisor agent'],hist:['Call history','admin supervisor agent'],tix:['Tickets','admin supervisor agent'],team:['Agents','admin supervisor'],log:['Activity log','admin']};
+function shell(){const u=me();$('#root').innerHTML=`<div class="app"><nav><div class="logo">☎ Lem<b>ar</b></div>${Object.entries(NAV).filter(([k,v])=>v[1].includes(u.role)).map(([k,v])=>`<a tabindex="0" data-v="${k}" class="${view===k?'on':''}">${v[0]}</a>`).join('')}<a id="out">Sign out</a></nav><main id="m"></main></div>`;
+document.querySelectorAll('nav a[data-v]').forEach(a=>a.onclick=()=>{view=a.dataset.v;shell()});$('#out').onclick=()=>{logA('Signed out',u.id);S.session=null;save();login()};
+if(!NAV[view][1].includes(u.role))view='dash';R[view]()}
+const head=(t,x='')=>`<div class="top"><h1>${t}</h1><div class="row" style="flex:none">${x}</div></div>`;
+const R={
+dash(){const day=new Date().toDateString(),C=myCalls(),T=myTix(),td=C.filter(c=>new Date(c.created).toDateString()===day),done=C.filter(c=>c.status==='Completed');
+const avg=done.length?Math.round(done.reduce((a,c)=>a+dur(c),0)/done.length):0;
+const days=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*864e5);return[d.toLocaleDateString(undefined,{weekday:'short'}),C.filter(c=>new Date(c.created).toDateString()===d.toDateString()).length]});
+$('#m').innerHTML=head('Dashboard',`<button class="btn" data-g="call">Start call</button><button class="btn s" data-g="cust">Add customer</button><button class="btn s" data-g="tix">Create ticket</button><button class="btn s" data-g="hist">View call history</button>`)+
+`<div class="grid">${[['Calls today',td.length],['Completed',td.filter(c=>c.status==='Completed').length],['Missed',td.filter(c=>c.status==='Missed').length],['Incoming',td.filter(c=>c.dir==='Incoming').length],['Outgoing',td.filter(c=>c.dir==='Outgoing').length],['Avg duration',fmt(avg)],['Open tickets',T.filter(t=>!['Resolved','Closed'].includes(t.status)).length],['Resolved',T.filter(t=>['Resolved','Closed'].includes(t.status)).length],['Active agents',S.users.filter(u=>u.role==='agent'&&u.active&&u.avail!=='Offline').length]].map(s=>`<div class="stat"><span>${s[0]}</span><div>${s[1]}</div></div>`).join('')}</div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"><div class="card"><h2>Call volume, last 7 days</h2>${bars(days)}</div>
+<div class="card"><h2>Ticket status</h2>${bars(TS.map(s=>[s.split(' ')[0],T.filter(t=>t.status===s).length]),'var(--navy)')}</div>
+<div class="card"><h2>Calls per agent</h2>${bars(S.users.filter(u=>u.role==='agent').map(u=>[u.name.split(' ')[0],C.filter(c=>c.agent===u.id).length]))}</div></div>
+<div class="card"><h2>Recent activity</h2>${table(['When','Who','Action'],S.log.slice(0,8).map(l=>[dt(l.t),esc(l.who),esc(l.a)+' '+esc(l.r)]),'No activity yet.')}</div>`;
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{view=b.dataset.g;shell()})},
+call(){const a=S.calls.find(c=>c.id===S.active),m=$('#m');
+if(sum){const c=S.calls.find(c=>c.id===sum);m.innerHTML=head('Call summary')+`<div class="card"><p><b>${esc(cust(c.cust).name)}</b> · ${c.dir} · ${pill(c.status)}</p><p>Duration: <b>${fmt(dur(c))}</b> · Disposition: ${esc(c.disp)}</p><p>Notes: ${esc(c.notes)||'—'}</p><button class="btn" id="nw">New call</button> <button class="btn s" id="ft">Create follow-up ticket</button></div>`;
+$('#nw').onclick=()=>{sum=null;R.call()};$('#ft').onclick=()=>{flt.pre={cust:c.cust,call:c.id};sum=null;view='tix';shell()};return}
+if(!a){m.innerHTML=head('Call workspace')+`<div class="card"><p style="color:var(--mu)">Simulated calls only. No phone line, audio or recording is used.</p><div class="row"><label>Direction<select id="dir"><option>Incoming</option><option>Outgoing</option></select></label>
+<label>Customer<input id="cs" list="cl" placeholder="Search name or phone"><datalist id="cl">${S.customers.map(c=>`<option value="${esc(c.name)} (${c.id})">`).join('')}</datalist></label></div><div id="pv" class="empty">Pick a customer to preview their profile.</div><button class="btn" id="st">Start call</button></div>`;
+$('#cs').oninput=e=>{const c=S.customers.find(c=>e.target.value.includes(c.id));$('#pv').innerHTML=c?`<b>${esc(c.name)}</b> · ${esc(c.phone)} · ${esc(c.cat)}<br>Previous calls: ${S.calls.filter(x=>x.cust===c.id).length} · Tickets: ${S.tickets.filter(x=>x.cust===c.id).length}`:'No match.'};
+$('#st').onclick=()=>{const c=S.customers.find(c=>$('#cs').value.includes(c.id));if(!c)return toast('Select an existing customer, or add one under Customers.');const id=uid('CL-');S.calls.push({id,cust:c.id,agent:S.session,dir:$('#dir').value,status:'Ringing',created:now(),notes:''});S.active=id;logA('Started call',id);save();R.call()};return}
+const c=a;m.innerHTML=head('Call workspace')+`<div class="card"><p><b>${esc(cust(c.cust).name)}</b> · ${c.dir} ${pill(c.status)}</p>${c.status==='Ringing'?`<p>${c.dir==='Incoming'?'Incoming call ringing':'Dialing customer'}…</p><button class="btn" id="an">${c.dir==='Incoming'?'Answer':'Customer answered'}</button> <button class="btn d" id="no">${c.dir==='Incoming'?'Mark missed':'Cancel call'}</button>`:
+`<div class="timer" id="tm">${fmt(dur(c))}</div><div class="row" style="flex:none;margin-bottom:10px"><button class="btn s" id="ho">${c.holdStart?'Resume':'Hold'}</button><button class="btn s" id="mu">${c.muted?'Unmute':'Mute'}</button></div><p style="color:var(--mu);font-size:13px">Hold and mute are simulated states.${c.muted?' (Muted)':''}</p>
+<label>Notes<textarea id="nt" rows="3">${esc(c.notes)}</textarea></label><label>Disposition<select id="dp"><option value="">Select…</option>${DISP.map(d=>`<option>${d}</option>`).join('')}</select></label><button class="btn d" id="en">End call</button>`}</div>`;
+const upd=(f)=>{f(c);save();R.call()};
+if(c.status==='Ringing'){$('#an').onclick=()=>upd(c=>{c.status='In Progress';c.answeredAt=now()});$('#no').onclick=()=>upd(c=>{c.status=c.dir==='Incoming'?'Missed':'Cancelled';c.endedAt=now();c.disp='No Answer';S.active=null;sum=c.id})}
+else{$('#nt').onchange=e=>{c.notes=e.target.value;save()};$('#ho').onclick=()=>upd(c=>{if(c.holdStart){c.heldMs=(c.heldMs||0)+Date.now()-new Date(c.holdStart);c.holdStart=null;c.status='In Progress'}else{c.holdStart=now();c.status='On Hold'}});$('#mu').onclick=()=>upd(c=>c.muted=!c.muted);
+$('#en').onclick=()=>{if(c.status==='Completed')return;const d=$('#dp').value;if(!d)return toast('Choose a disposition before ending the call.');c.notes=$('#nt').value;if(c.holdStart){c.heldMs=(c.heldMs||0)+Date.now()-new Date(c.holdStart);c.holdStart=null}c.disp=d;c.endedAt=now();c.status='Completed';S.active=null;sum=c.id;logA('Completed call',c.id);save();R.call()}}},
+cust(){const q=(flt.cq||'').toLowerCase(),L=S.customers.filter(c=>[c.name,c.phone,c.email].join(' ').toLowerCase().includes(q));
+$('#m').innerHTML=head('Customers')+`<div class="card"><h2>Add customer</h2><div class="row"><label>Full name<input id="n"></label><label>Phone<input id="p" placeholder="+251…"></label><label>Email<input id="e"></label><label>Organization<input id="o"></label><label>Category<select id="k"><option>Individual</option><option>Business</option><option>Premium</option></select></label></div><button class="btn" id="ad">Save customer</button></div>
+<div class="card"><input id="q" placeholder="Search name, phone or email" value="${esc(flt.cq||'')}" style="margin-bottom:10px">${table(['ID','Name','Phone','Email','Category','Calls','Tickets','Last interaction'],L.map(c=>[c.id,esc(c.name),esc(c.phone),esc(c.email),c.cat,S.calls.filter(x=>x.cust===c.id).length,S.tickets.filter(x=>x.cust===c.id).length,dt(S.calls.filter(x=>x.cust===c.id).map(x=>x.created).sort().pop())]),'No customers match your search.')}</div>`;
+$('#q').oninput=e=>{flt.cq=e.target.value;R.cust();const i=$('#q');i.focus();i.setSelectionRange(99,99)};
+$('#ad').onclick=()=>{const n=$('#n').value.trim(),p=$('#p').value.trim(),e=$('#e').value.trim();if(!n)return toast('Enter the customer name.');if(!/^\+?[0-9 ()-]{6,18}$/.test(p))return toast('Enter a valid phone number, for example +251911000000.');if(e&&!/^\S+@\S+\.\S+$/.test(e))return toast('Enter a valid email address.');
+const dup=S.customers.find(c=>c.phone.replace(/\D/g,'')===p.replace(/\D/g,'')||(e&&c.email.toLowerCase()===e.toLowerCase()));if(dup&&!confirm(`Possible duplicate: ${dup.name} (${dup.id}). Save anyway?`))return;
+const c={id:'C'+(++S.n),name:n,phone:p,email:e,org:$('#o').value,cat:$('#k').value,notes:'',created:now(),updated:now()};S.customers.push(c);logA('Added customer',c.id);save();toast('Customer saved');R.cust()}},
+hist(){const f=flt;let L=myCalls().filter(c=>(!f.hs||(cust(c.cust).name+c.id).toLowerCase().includes(f.hs.toLowerCase()))&&(!f.hd||c.dir===f.hd)&&(!f.hst||c.status===f.hst)&&(!f.hf||c.created>=f.hf)).sort((a,b)=>b.created.localeCompare(a.created));
+const rows=L.map(c=>[c.id,esc(cust(c.cust).name),usr(c.agent),c.dir,dt(c.answeredAt||c.created),dt(c.endedAt),fmt(dur(c)),pill(c.status),esc(c.disp||'—'),esc(c.notes)]);
+$('#m').innerHTML=head('Call history','<button class="btn s" id="ex">Export CSV</button>')+`<div class="card"><div class="row"><input id="hs" placeholder="Search" value="${esc(f.hs||'')}"><select id="hd"><option value="">All directions</option><option>Incoming</option><option>Outgoing</option></select><select id="hst"><option value="">All statuses</option>${['Completed','Missed','Cancelled','Ringing','In Progress','On Hold'].map(s=>`<option>${s}</option>`).join('')}</select><input id="hf" type="date" value="${f.hf||''}" aria-label="From date"></div></div><div class="card">${table(['ID','Customer','Agent','Direction','Start','End','Duration','Status','Disposition','Notes'],rows,'No calls match. Start a call in the workspace.')}</div>`;
+$('#hd').value=f.hd||'';$('#hst').value=f.hst||'';['hs','hd','hst','hf'].forEach(k=>$('#'+k).onchange=e=>{flt[k]=e.target.value;R.hist()});
+$('#ex').onclick=()=>csv('calls.csv',['ID','Customer','Agent','Direction','Start','End','Duration','Status','Disposition','Notes'],L.map(c=>[c.id,cust(c.cust).name,usr(c.agent),c.dir,c.answeredAt||c.created,c.endedAt||'',fmt(dur(c)),c.status,c.disp||'',c.notes]))},
+tix(){const pre=flt.pre||{};delete flt.pre;const ag=S.users.filter(u=>u.active&&u.role!=='admin'),L=myTix();
+$('#m').innerHTML=head('Tickets')+`<div class="card"><h2>Create ticket</h2><div class="row"><label>Customer<select id="tc">${S.customers.map(c=>`<option value="${c.id}" ${pre.cust===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>Subject<input id="ts"></label><label>Priority<select id="tp">${PR.map(p=>`<option ${p==='Medium'?'selected':''}>${p}</option>`).join('')}</select></label><label>Assign to<select id="ta">${ag.map(u=>`<option value="${u.id}" ${u.id===S.session?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label></div><label>Description<textarea id="td" rows="2"></textarea></label><button class="btn" id="tn">Create ticket</button></div>
+<div class="card">${table(['No.','Subject','Customer','Call','Priority','Assignee','Status','Updated'],L.map(t=>[t.id,esc(t.subj),esc(cust(t.cust).name),t.call||'—',pill(t.pri),role()==='agent'?usr(t.agent):`<select data-a="${t.id}">${ag.map(u=>`<option value="${u.id}" ${u.id===t.agent?'selected':''}>${esc(u.name)}</option>`).join('')}</select>`,`<select data-s="${t.id}">${TS.map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('')}</select>`,dt(t.updated)]),'No tickets yet. Create one above.')}</div>`;
+$('#tn').onclick=()=>{const s=$('#ts').value.trim();if(!s)return toast('Enter a ticket subject.');const t={id:'T-'+(++S.n),subj:s,desc:$('#td').value,cust:$('#tc').value,call:pre.call||null,agent:$('#ta').value,pri:$('#tp').value,status:'Open',by:S.session,created:now(),updated:now()};S.tickets.push(t);logA('Created ticket'+(t.pri==='Urgent'?' (urgent)':''),t.id);save();toast('Ticket created');R.tix()};
+document.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>{const t=S.tickets.find(t=>t.id===e.dataset.s);t.status=e.value;t.updated=now();logA('Ticket → '+e.value,t.id);save();toast('Ticket updated')});
+document.querySelectorAll('[data-a]').forEach(e=>e.onchange=()=>{const t=S.tickets.find(t=>t.id===e.dataset.a);t.agent=e.value;t.updated=now();logA('Reassigned ticket',t.id);save();toast('Ticket reassigned')})},
+team(){$('#m').innerHTML=head('Agents')+`<div class="card">${table(['Name','Email','Role','Account','Availability','Calls','Avg duration','Resolved','Open'],S.users.map(u=>{const c=S.calls.filter(c=>c.agent===u.id&&c.status==='Completed');return[esc(u.name),esc(u.email),u.role,role()==='admin'&&u.id!==S.session?`<button class="btn s" data-t="${u.id}">${u.active?'Deactivate':'Activate'}</button>`:(u.active?'Active':'Inactive'),`<select data-v="${u.id}">${['Available','Busy','Break','Offline'].map(s=>`<option ${s===u.avail?'selected':''}>${s}</option>`).join('')}</select>`,c.length,fmt(c.length?Math.round(c.reduce((a,x)=>a+dur(x),0)/c.length):0),S.tickets.filter(t=>t.agent===u.id&&['Resolved','Closed'].includes(t.status)).length,S.tickets.filter(t=>t.agent===u.id&&!['Resolved','Closed'].includes(t.status)).length]}),'No agents.')}</div>`;
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const u=S.users.find(u=>u.id===b.dataset.t);if(!confirm((u.active?'Deactivate ':'Activate ')+u.name+'?'))return;u.active=u.active?0:1;logA('Toggled account',u.id);save();R.team()});
+document.querySelectorAll('[data-v]').forEach(e=>e.onchange=()=>{S.users.find(u=>u.id===e.dataset.v).avail=e.value;save();toast('Availability updated')})},
+log(){$('#m').innerHTML=head('Activity log')+`<div class="card">${table(['When','Actor','Action','Record'],S.log.map(l=>[dt(l.t),esc(l.who),esc(l.a),esc(l.r)]),'No activity yet.')}</div>`}};
+setInterval(()=>{const a=S&&S.session&&S.calls.find(c=>c.id===S.active),t=$('#tm');if(a&&t)t.textContent=fmt(dur(a))},500);
+load();S.session&&me()?shell():login();
+</script></body></html>

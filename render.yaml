@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: lemar
+    runtime: node
+    plan: free
+    buildCommand: cd frontend && npm install && npx vite build
+    startCommand: node server.js
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production

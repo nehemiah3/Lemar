@@ -1,0 +1,4 @@
+node_modules
+lemar.db*
+frontend/dist
+.env
