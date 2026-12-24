@@ -25,7 +25,7 @@ function Login({onDone}:any){
     <div className="space-y-3"><Field label="Email"><input className={inp} type="email" autoComplete="username" value={email} onChange={e=>setE(e.target.value)}/></Field>
     <Field label="Password"><input className={inp} type="password" autoComplete="current-password" value={pw} onChange={e=>setP(e.target.value)} onKeyDown={e=>e.key==='Enter'&&go()}/></Field>
     <button className={btn+' w-full'} onClick={go}>Sign in</button></div>
-    <p className="mt-3 text-xs text-slate-500">Demo: admin@lemar.demo / Admin123!, super@lemar.demo / Super123!, agent@lemar.demo / Agent123! (development only)</p></Card></div>;
+    {(import.meta as any).env.DEV&&<p className="mt-3 text-xs text-slate-500">Demo: admin@lemar.demo / Admin123!, super@lemar.demo / Super123!, agent@lemar.demo / Agent123! (npm run demo only)</p>}</Card></div>;
 }
 
 function Dashboard({go}:any){
