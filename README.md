@@ -4,12 +4,16 @@ Zero-dependency Node 22+ API using the built-in `node:sqlite`. All calls are **s
 ## Run
 ```
 cp .env.example .env   # optional
-npm start              # http://localhost:3000/api/v1/health
-npm test               # 10 integration tests
+npm run demo           # local demo with the accounts below, http://localhost:3000
+npm start              # real use: no demo accounts, admin login from the environment
+npm test               # integration tests
 ```
-The database file (`DB_PATH`, default `./lemar.db`) is created and seeded on first start and persists across restarts.
+The database file (`DB_PATH`, default `./lemar.db`) is created on first start and persists across restarts when the disk does. Render's free plan has no permanent disk, so data there is lost on restarts and deploys.
 
-## Demo accounts (development only, never use in production)
+## Admin login
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 characters or more) in the environment. The account is created or updated each time the server starts. Never commit the password.
+
+## Demo accounts (`npm run demo` only; switched off everywhere else)
 | Role | Email | Password |
 |---|---|---|
 | Admin | admin@lemar.demo | Admin123! |
@@ -30,13 +34,13 @@ Average call duration = mean `duration_sec` of Completed calls with answered and
 Use the REST API only. Never read the SQLite file. Recommended: one deployment, two separately maintained modules. Set `CORS_ORIGIN` to the game frontend origin if it is served separately. Module-to-module auth is not implemented yet; plan is a service API key header checked by middleware.
 
 ## Known limitations
-- The React/Tailwind frontend is not built; `lemar.html` (browser-only prototype) is the UI reference.
+- `lemar-ui-prototype.html` is the original browser-only prototype, kept for reference.
 - No Prisma/Zod/Express (no package registry access here); migrations are idempotent `CREATE IF NOT EXISTS`. PostgreSQL migration means swapping the data layer in `server.js`.
 - No follow-up reminders, CSRF tokens (SameSite cookies only), or reports CSV beyond calls.
 
 ## Frontend (React + TypeScript + Vite + Tailwind + Recharts)
 ```
-npm start                      # terminal 1: API on :3000
+npm run demo                   # terminal 1: API on :3000
 cd frontend && npm install && npm run dev   # terminal 2: UI on http://localhost:5173 (proxies /api to :3000)
 ```
-Pages: public home page (`src/home`, words and links in `src/home/content.ts`), login, dashboard (date filter, charts, quick actions), customers, call workspace, call history (filters, pagination, CSV), tickets, agents (admin/supervisor), activity log (admin). Navigation is state-based (no router dependency). Status: written against the tested API but **not compiled or run** in the authoring environment (no package access); run `npm run build` first and fix any type errors.
+Pages: public home page (`src/home`, words and links in `src/home/content.ts`), login, dashboard (date filter, charts, quick actions), customers, call workspace, call history (filters, pagination, CSV), tickets, agents (admin/supervisor), activity log (admin). Navigation is state-based (no router dependency).
