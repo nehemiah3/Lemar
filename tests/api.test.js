@@ -63,3 +63,16 @@ const r=await call('GET','/calls?format=csv','agent');assert.equal(r.s,200);asse
 const n=await call('POST','/customers','admin',{name:'=HYPERLINK("x")',phone:'+251911000999'});const c=await call('POST','/calls','admin',{customerId:n.j.id,direction:'Outgoing'});await call('POST',`/calls/${c.j.id}/cancel`,'admin');
 assert.ok((await call('GET','/calls?format=csv','admin')).j.includes(`"'=HYPERLINK`))});
 test('standard errors and agent scoping',async()=>{const r=await call('GET','/nope','admin');assert.equal(r.s,404);assert.ok(r.j.error.code);assert.equal((await call('GET','/calls','agent2')).j.total,0);assert.equal((await call('PATCH','/users/U-AGENT1','agent2',{role:'admin'})).s,403)});
+
+test('demo accounts never work outside demo mode, and the admin login comes from the environment',async()=>{
+const f=require('path').join(require('os').tmpdir(),`lemar-prod-${process.pid}.db`),clean=()=>['','-wal','-shm'].forEach(x=>fs.rmSync(f+x,{force:true}));clean();
+const boot=async o=>{const s=createApp({dbPath:f,...o});await new Promise(r=>s.listen(0,r));const u=`http://localhost:${s.address().port}/api/v1`;
+return{stop:()=>new Promise(r=>{s.close(r);s.closeAllConnections()}),login:async(email,password)=>(await fetch(u+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})})).status}};
+let a=await boot({seed:true});assert.equal(await a.login('admin@lemar.demo','Admin123!'),200);await a.stop();
+a=await boot({seed:false,admin:{email:'Owner@example.test',password:'a-long-test-phrase'}});assert.equal(await a.login('admin@lemar.demo','Admin123!'),401);assert.equal(await a.login('owner@example.test','a-long-test-phrase'),200);await a.stop();
+a=await boot({seed:false,admin:{email:'owner@example.test',password:'another-test-phrase'}});assert.equal(await a.login('owner@example.test','a-long-test-phrase'),401);assert.equal(await a.login('owner@example.test','another-test-phrase'),200);await a.stop();
+a=await boot({seed:false,admin:{email:'weak@example.test',password:'short'}});assert.equal(await a.login('weak@example.test','short'),401);await a.stop();clean()});
+test('malformed web addresses do not stop the server',async()=>{const{port}=srv.address();
+const raw=p=>new Promise((ok,no)=>require('http').get({port,path:p},r=>{r.resume();ok(r.statusCode)}).on('error',no));
+for(const p of['/%','//','/%00','/%E0%A4%A'])assert.equal(await raw(p),400,p);
+assert.equal((await call('GET','/health')).s,200)});
