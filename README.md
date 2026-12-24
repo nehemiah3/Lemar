@@ -39,4 +39,4 @@ Use the REST API only. Never read the SQLite file. Recommended: one deployment, 
 npm start                      # terminal 1: API on :3000
 cd frontend && npm install && npm run dev   # terminal 2: UI on http://localhost:5173 (proxies /api to :3000)
 ```
-Pages: login, dashboard (date filter, charts, quick actions), customers, call workspace, call history (filters, pagination, CSV), tickets, agents (admin/supervisor), activity log (admin). Navigation is state-based (no router dependency). Status: written against the tested API but **not compiled or run** in the authoring environment (no package access); run `npm run build` first and fix any type errors.
+Pages: public home page (`src/home`, words and links in `src/home/content.ts`), login, dashboard (date filter, charts, quick actions), customers, call workspace, call history (filters, pagination, CSV), tickets, agents (admin/supervisor), activity log (admin). Navigation is state-based (no router dependency). Status: written against the tested API but **not compiled or run** in the authoring environment (no package access); run `npm run build` first and fix any type errors.
