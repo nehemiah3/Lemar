@@ -27,7 +27,9 @@ function calcDur(c,t=Date.now()){if(!c.answered_at)return 0;const end=c.ended_at
 const csvCell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return`"${s.replace(/"/g,'""')}"`};
 const toCsv=(h,rows)=>[h,...rows].map(r=>r.map(csvCell).join(',')).join('\n');
 
-function createApp({dbPath=':memory:',seed=true,corsOrigin=process.env.CORS_ORIGIN||''}={}){
+// seed: demo accounts and sample customers, for tests and local demos only.
+// admin: {email,password} for a real administrator, applied on every start.
+function createApp({dbPath=':memory:',seed=true,admin=null,corsOrigin=process.env.CORS_ORIGIN||''}={}){
 const db=new DatabaseSync(dbPath);db.exec(SCHEMA);
 const tx=f=>{db.exec('BEGIN');try{const r=f();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}};
 const q=(s,...a)=>db.prepare(s).all(...a),one=(s,...a)=>db.prepare(s).get(...a),run=(s,...a)=>db.prepare(s).run(...a);
@@ -36,7 +38,16 @@ const notify=(uid_,msg,rec)=>run('INSERT INTO notifications(user_id,message,reco
 if(seed&&!one('SELECT 1 x FROM users')){const t=now();
 [['U-ADMIN','Amara Admin','admin@lemar.demo','Admin123!','admin'],['U-SUPER','Sam Supervisor','super@lemar.demo','Super123!','supervisor'],['U-AGENT1','Abel Agent','agent@lemar.demo','Agent123!','agent'],['U-AGENT2','Liya Agent','agent2@lemar.demo','Agent123!','agent']].forEach(u=>run('INSERT INTO users VALUES(?,?,?,?,?,1,?,?,?)',u[0],u[1],u[2],hash(u[3]),u[4],'Available',t,t));
 [['C-1001','Hana Tesfaye','+251911000101','hana@example.test','Blue Nile Cafe','Business'],['C-1002','Daniel Kebede','+251911000102','daniel@example.test','','Individual'],['C-1003','Selam Bekele','+14155550103','selam@example.test','Axum Logistics','Premium']].forEach(c=>run('INSERT INTO customers VALUES(?,?,?,?,?,?,NULL,?,?,NULL)',...c,t,t));
-run("INSERT OR IGNORE INTO system_settings VALUES('timezone','UTC')")}
+}
+run("INSERT OR IGNORE INTO system_settings VALUES('timezone','UTC')");
+if(!seed){ // the demo passwords are public, so those accounts must never work here
+run("DELETE FROM sessions WHERE user_id IN(SELECT id FROM users WHERE email LIKE '%@lemar.demo')");run("UPDATE users SET active=0 WHERE email LIKE '%@lemar.demo'")}
+if(admin&&admin.email&&admin.password){const email=admin.email.trim().toLowerCase(),t=now();
+if(!emailOk(email)||email.endsWith('@lemar.demo'))console.warn('ADMIN_EMAIL is not a valid email address. No admin account was set up.');
+else if(admin.password.length<12)console.warn('ADMIN_PASSWORD must be at least 12 characters. No admin account was set up.');
+else{const u=one('SELECT * FROM users WHERE email=?',email);
+if(!u)run('INSERT INTO users VALUES(?,?,?,?,?,1,?,?,?)',uid('U-'),'Administrator',email,hash(admin.password),'admin','Available',t,t);
+else{if(!verify(admin.password,u.pw)){run('UPDATE users SET pw=? WHERE id=?',hash(admin.password),u.id);run('DELETE FROM sessions WHERE user_id=?',u.id)}run("UPDATE users SET role='admin',active=1 WHERE id=?",u.id)}}}
 const R=[],route=(m,p,roles,fn)=>R.push([m,new RegExp('^/api/v1'+p+'$'),roles,fn]);
 const callOut=c=>c&&{...c,muted:!!c.muted,duration_sec:c.ended_at?c.duration_sec:calcDur(c)};
 const pub=u=>u&&{id:u.id,name:u.name,email:u.email,role:u.role,active:!!u.active,availability:u.availability};
@@ -133,11 +144,14 @@ tickets:{total:tix.length,open:tix.filter(t=>!['Resolved','Closed'].includes(t.s
 activeAgents:one("SELECT COUNT(*) n FROM users WHERE role='agent' AND active=1 AND availability IN('Available','Busy')").n}});
 
 const DIST=path.join(__dirname,'frontend','dist'),MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.json':'application/json'};
-function serveStatic(url,res){let p=path.normalize(path.join(DIST,decodeURIComponent(url.pathname)));if(!p.startsWith(DIST))p=path.join(DIST,'index.html');
+function serveStatic(url,res){let name;try{name=decodeURIComponent(url.pathname)}catch{name='\0'}
+if(name.includes('\0')){res.writeHead(400,{'Content-Type':'text/plain'});return res.end('Bad request')}
+let p=path.normalize(path.join(DIST,name));if(!p.startsWith(DIST))p=path.join(DIST,'index.html');
 if(!fs.existsSync(p)||fs.statSync(p).isDirectory())p=path.join(DIST,'index.html');
 if(!fs.existsSync(p)){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('Frontend not built. Run: cd frontend && npm install && npm run build')}
 res.writeHead(200,{'Content-Type':MIME[path.extname(p)]||'application/octet-stream','X-Content-Type-Options':'nosniff'});fs.createReadStream(p).pipe(res)}
-const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://x'),send=(s,b,h={})=>{res.writeHead(s,{'Content-Type':'application/json','X-Content-Type-Options':'nosniff',...h});res.end(typeof b==='string'?b:JSON.stringify(b))};
+const server=http.createServer((req,res)=>{let url;try{url=new URL(req.url,'http://x')}catch{res.writeHead(400,{'Content-Type':'text/plain'});return res.end('Bad request')}
+const send=(s,b,h={})=>{res.writeHead(s,{'Content-Type':'application/json','X-Content-Type-Options':'nosniff',...h});res.end(typeof b==='string'?b:JSON.stringify(b))};
 if(corsOrigin){res.setHeader('Access-Control-Allow-Origin',corsOrigin);res.setHeader('Access-Control-Allow-Credentials','true');res.setHeader('Access-Control-Allow-Headers','Content-Type');res.setHeader('Access-Control-Allow-Methods','GET,POST,PATCH,OPTIONS');if(req.method==='OPTIONS')return send(204,'')}
 if(req.method==='GET'&&!url.pathname.startsWith('/api/'))return serveStatic(url,res);
 let raw='';req.on('data',d=>{raw+=d;if(raw.length>1e5)req.destroy()});req.on('end',()=>{try{
@@ -149,4 +163,6 @@ if(out&&out.csv!==undefined)return send(200,out.csv,{'Content-Type':'text/csv','
 catch(e){if(e instanceof E)return send(e.s,{error:{code:e.c,message:e.message,details:e.d}});console.error(e);send(500,{error:{code:'INTERNAL',message:'Something went wrong.'}})}})});
 server.db=db;server.on('close',()=>db.close());return server}
 module.exports={createApp,calcDur};
-if(require.main===module){const port=+process.env.PORT||3000,s=createApp({dbPath:process.env.DB_PATH||'./lemar.db'});s.listen(port,()=>console.log(`Lemar API on http://localhost:${port}/api/v1/health`))}
+if(require.main===module){const port=+process.env.PORT||3000,demo=process.argv.includes('--demo'),{ADMIN_EMAIL:email,ADMIN_PASSWORD:password}=process.env;
+if(!demo&&!(email&&password))console.warn('No admin login is set. Add ADMIN_EMAIL and ADMIN_PASSWORD to create one.');
+const s=createApp({dbPath:process.env.DB_PATH||'./lemar.db',seed:demo,admin:{email,password}});s.listen(port,()=>console.log(`Lemar API on http://localhost:${port}/api/v1/health`))}
