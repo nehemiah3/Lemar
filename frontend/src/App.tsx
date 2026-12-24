@@ -1,7 +1,9 @@
-import {useEffect,useState,useCallback} from 'react';
+import {useEffect,useState,useCallback,lazy,Suspense} from 'react';
 import {BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer} from 'recharts';
 import {Phone,Users,LayoutDashboard,History,Ticket,UserCog,ScrollText,LogOut,Bell} from 'lucide-react';
 import {api,fmt,liveDur,dt,DISP,PRI,TST,AV} from './api';
+
+const LemarHome=lazy(()=>import('./home/LemarHome'));
 
 let toastFn:(m:string)=>void=()=>{};
 const fail=(e:any)=>toastFn(e.message);
@@ -137,14 +139,14 @@ function Activity(){const[d]=useLoad(()=>api('GET','/activity?pageSize=100'));
   return <><h1 className="mb-4 text-xl font-bold">Activity log</h1><Card>{!d?<Loading/>:<Table head={['When','Actor','Action','Record']} rows={d.data.map((l:any)=>[dt(l.created_at),l.actor_name||'—',l.action,l.record||'—'])} empty="No activity yet."/>}</Card></>}
 
 export default function App(){
-  const[me,setMe]=useState<any>(undefined),[page,setPage]=useState('dashboard'),[msg,setMsg]=useState(''),[nav,setNav]=useState(0);
+  const[me,setMe]=useState<any>(undefined),[page,setPage]=useState('dashboard'),[msg,setMsg]=useState(''),[nav,setNav]=useState(0),[signIn,setSignIn]=useState(false);
   toastFn=(m)=>{setMsg(m);setTimeout(()=>setMsg(''),3000)};
   const boot=useCallback(()=>{api('GET','/me').then(r=>setMe(r.user)).catch(()=>setMe(null))},[]);
   useEffect(boot,[boot]);
   useEffect(()=>{if(me)api('GET','/notifications').then(r=>setNav(r.data.filter((n:any)=>!n.read).length)).catch(()=>{})},[me,page]);
   if(me===undefined)return <Loading/>;
   const items=[['dashboard','Dashboard',LayoutDashboard,'admin supervisor agent'],['call','Call workspace',Phone,'admin supervisor agent'],['customers','Customers',Users,'admin supervisor agent'],['history','Call history',History,'admin supervisor agent'],['tickets','Tickets',Ticket,'admin supervisor agent'],['agents','Agents',UserCog,'admin supervisor'],['activity','Activity log',ScrollText,'admin']] as any[];
-  const view=!me?<Login onDone={boot}/>:page==='dashboard'?<Dashboard go={setPage}/>:page==='call'?<CallWorkspace go={setPage}/>:page==='customers'?<Customers/>:page==='history'?<CallHistory/>:page==='tickets'?<Tickets me={me}/>:page==='agents'?<Agents me={me}/>:<Activity/>;
+  const view=!me?(signIn?<><Login onDone={boot}/><p className="text-center"><button className="min-h-11 px-3 text-sm underline" onClick={()=>setSignIn(false)}>Back to home page</button></p></>:<Suspense fallback={<Loading/>}><LemarHome onStaffSignIn={()=>{setSignIn(true);window.scrollTo(0,0)}}/></Suspense>):page==='dashboard'?<Dashboard go={setPage}/>:page==='call'?<CallWorkspace go={setPage}/>:page==='customers'?<Customers/>:page==='history'?<CallHistory/>:page==='tickets'?<Tickets me={me}/>:page==='agents'?<Agents me={me}/>:<Activity/>;
   return <>{me?<div className="flex min-h-screen flex-col md:flex-row">
     <nav className="flex w-full shrink-0 overflow-x-auto bg-navy p-2 text-slate-200 md:w-56 md:flex-col md:p-3" aria-label="Main">
       <div className="px-3 py-2 text-xl font-bold text-white">Lem<span className="text-teal">ar</span></div>
